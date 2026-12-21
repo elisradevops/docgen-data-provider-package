@@ -28,6 +28,12 @@ jobs:
           ref: main
           fetch-depth: 0
 
+      # Stop before the version bump when the token is missing or expired.
+      - name: 🔑 check npm token
+        uses: ./.github/actions/check-npm-token
+        with:
+          token: ${{ secrets.NPM_AUTH_TOKEN }}
+
       - name: 🟢 node
         uses: actions/setup-node@v4
         with:
