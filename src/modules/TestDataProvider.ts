@@ -16,7 +16,7 @@ export default class TestDataProvider {
   private testStepParserHelper: Utils;
   private cache = new Map<string, any>(); // Cache for API responses
   private limit = pLimit(10);
-  private linkedMomLookupMap: Map<string, any>;
+  private relatedItemsLookupMap: Map<string, any>;
   private static readonly CACHE_TTL_MS = 60000;
   private static readonly CONTINUATION_HEADER_NAMES = ['x-ms-continuationtoken', 'x-ms-continuation-token'];
 
@@ -24,7 +24,7 @@ export default class TestDataProvider {
     this.orgUrl = orgUrl;
     this.token = token;
     this.testStepParserHelper = new Utils(orgUrl, token);
-    this.linkedMomLookupMap = new Map<string, any>();
+    this.relatedItemsLookupMap = new Map<string, any>();
   }
 
   private isBearerToken(): boolean {
@@ -422,9 +422,9 @@ export default class TestDataProvider {
     recursive: boolean,
     includeRequirements: boolean,
     CustomerRequirementId: boolean,
-    isByRelatedLinkedMom: boolean,
+    isByRelatedItems: boolean,
     stepResultDetailsMap?: Map<string, any>,
-    testCaseToLinkedMomLookup?: Map<number, any>,
+    testCaseToRelatedItemsLookup?: Map<number, any>,
     preFilteredSuites?: Array<suiteData>
   ): Promise<any> {
     let testCasesList: Array<any> = new Array<any>();
@@ -452,11 +452,11 @@ export default class TestDataProvider {
             suite,
             includeRequirements,
             CustomerRequirementId,
-            isByRelatedLinkedMom,
+            isByRelatedItems,
             requirementToTestCaseTraceMap,
             testCaseToRequirementsTraceMap,
             stepResultDetailsMap,
-            testCaseToLinkedMomLookup
+            testCaseToRelatedItemsLookup
           );
           // logger.debug(
           //   `Performance: structured suite ${suite.id} in ${performance.now() - structureStartTime}ms`
@@ -484,11 +484,11 @@ export default class TestDataProvider {
     suite: suiteData,
     includeRequirements: boolean,
     CustomerRequirementId: boolean,
-    isByRelatedLinkedMom: boolean,
+    isByRelatedItems: boolean,
     requirementToTestCaseTraceMap: Map<string, string[]>,
     testCaseToRequirementsTraceMap: Map<string, string[]>,
     stepResultDetailsMap?: Map<string, any>,
-    testCaseToLinkedMomLookup?: Map<number, Set<any>>
+    testCaseToRelatedItemsLookup?: Map<number, Set<any>>
   ): Promise<any[]> {
     let url = this.orgUrl + project + '/_workitems/edit/';
     let testCasesUrlList: any[] = [];
@@ -596,7 +596,7 @@ export default class TestDataProvider {
                       testCase.relations.push(newRequirementRelation);
                     }
                   }
-                  if (isByRelatedLinkedMom) {
+                  if (isByRelatedItems) {
                     const workItemType = relatedItemContent.fields['System.WorkItemType'] || '';
                     if (
                       workItemType === 'Task' ||
@@ -633,8 +633,8 @@ export default class TestDataProvider {
               }
             }
           }
-          if (testCaseToLinkedMomLookup?.size) {
-            const momItems = testCaseToLinkedMomLookup.get(Number(testCase.id));
+          if (testCaseToRelatedItemsLookup?.size) {
+            const momItems = testCaseToRelatedItemsLookup.get(Number(testCase.id));
             if (momItems) {
               for (const momItem of momItems) {
                 const momRelation = createMomRelation(

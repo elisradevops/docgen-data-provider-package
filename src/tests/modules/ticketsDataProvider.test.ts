@@ -737,7 +737,7 @@ describe('TicketsDataProvider', () => {
       const mockBranchesResponse = {
         reqToTest: { result: { reqTestTree: {} }, usedFolder: {} },
         testToReq: { result: { testReqTree: {} }, usedFolder: {} },
-        mom: { result: { linkedMomTree: {} }, usedFolder: {} },
+        mom: { result: { relatedItemsTree: {} }, usedFolder: {} },
       } as any;
 
       (TFSServices.getItemContent as jest.Mock).mockResolvedValueOnce(mockQueries);
@@ -759,7 +759,7 @@ describe('TicketsDataProvider', () => {
       );
       expect(result).toEqual({
         reqTestQueries: { reqTestTree: {}, testReqTree: {} },
-        linkedMomQueries: { linkedMomTree: {} },
+        relatedItemsQueries: { relatedItemsTree: {} },
       });
     });
 
@@ -846,13 +846,13 @@ describe('TicketsDataProvider', () => {
           usedFolder: { name: 'req-to-test' },
         },
         // missing testToReq
-        mom: { result: { linkedMomTree: null }, usedFolder: { name: 'mom' } },
+        mom: { result: { relatedItemsTree: null }, usedFolder: { name: 'mom' } },
       });
 
       const res = await ticketsDataProvider.GetSharedQueries(mockProject, '', 'std');
       expect(res).toEqual({
         reqTestQueries: { reqTestTree: { a: 1 }, testReqTree: { fallback: true } },
-        linkedMomQueries: { linkedMomTree: null },
+        relatedItemsQueries: { relatedItemsTree: null },
       });
     });
 
@@ -921,9 +921,9 @@ describe('TicketsDataProvider', () => {
         .mockResolvedValueOnce({ testReqTree: { isValidQuery: true } });
 
       const fetchMomSpy = jest
-        .spyOn(ticketsDataProvider as any, 'fetchLinkedMomQueries')
+        .spyOn(ticketsDataProvider as any, 'fetchRelatedItemsQueries')
         .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({ linkedMomTree: { isValidQuery: true } });
+        .mockResolvedValueOnce({ relatedItemsTree: { isValidQuery: true } });
 
       const res = await ticketsDataProvider.GetSharedQueries(mockProject, '', 'std');
 
@@ -931,7 +931,7 @@ describe('TicketsDataProvider', () => {
       expect(fetchMomSpy).toHaveBeenCalled();
       expect(res.reqTestQueries.reqTestTree).toEqual({ isValidQuery: true });
       expect(res.reqTestQueries.testReqTree).toEqual({ isValidQuery: true });
-      expect(res.linkedMomQueries.linkedMomTree).toEqual({ isValidQuery: true });
+      expect(res.relatedItemsQueries.relatedItemsTree).toEqual({ isValidQuery: true });
     });
   });
 
@@ -2665,7 +2665,7 @@ describe('TicketsDataProvider', () => {
         .mockResolvedValue({
           reqToTest: { result: { reqTestTree: { id: 'req-tree' }, testReqTree: { id: 'fallback-tree' } } },
           testToReq: { result: { testReqTree: { id: 'test-tree' } } },
-          mom: { result: { linkedMomTree: { id: 'mom-tree' } } },
+          mom: { result: { relatedItemsTree: { id: 'mom-tree' } } },
         });
 
       const result = await ticketsDataProvider.GetSharedQueries(mockProject, '', 'stp');
@@ -2675,7 +2675,7 @@ describe('TicketsDataProvider', () => {
       expect(fetchDocTypeBranchesSpy).toHaveBeenCalledWith(rootQueries, stdRoot, expect.any(Array));
       expect(result.reqTestQueries.reqTestTree).toEqual({ id: 'req-tree' });
       expect(result.reqTestQueries.testReqTree).toEqual({ id: 'test-tree' });
-      expect(result.linkedMomQueries.linkedMomTree).toEqual({ id: 'mom-tree' });
+      expect(result.relatedItemsQueries.relatedItemsTree).toEqual({ id: 'mom-tree' });
     });
 
     it('should prefer STP root over STD when both exist', async () => {
@@ -2697,7 +2697,7 @@ describe('TicketsDataProvider', () => {
         .mockResolvedValue({
           reqToTest: { result: { reqTestTree: { id: 'req-tree' }, testReqTree: null } },
           testToReq: { result: { testReqTree: { id: 'test-tree' } } },
-          mom: { result: { linkedMomTree: null } },
+          mom: { result: { relatedItemsTree: null } },
         });
 
       await ticketsDataProvider.GetSharedQueries(mockProject, '', 'stp');

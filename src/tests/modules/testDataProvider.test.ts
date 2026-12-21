@@ -1363,7 +1363,7 @@ describe('TestDataProvider', () => {
       );
     });
 
-    it('should append linked MOMs from testCaseToLinkedMomLookup when provided', async () => {
+    it('should append related items from testCaseToRelatedItemsLookup when provided', async () => {
       const suite = { id: '1', name: 'Suite 1' } as any;
       const testCases = {
         count: 1,
@@ -1381,8 +1381,8 @@ describe('TestDataProvider', () => {
         relations: [],
       });
 
-      const testCaseToLinkedMomLookup = new Map<number, Set<any>>();
-      testCaseToLinkedMomLookup.set(
+      const testCaseToRelatedItemsLookup = new Map<number, Set<any>>();
+      testCaseToRelatedItemsLookup.set(
         123,
         new Set([
           {
@@ -1407,7 +1407,7 @@ describe('TestDataProvider', () => {
         new Map<string, string[]>(),
         new Map<string, string[]>(),
         undefined,
-        testCaseToLinkedMomLookup
+        testCaseToRelatedItemsLookup
       );
 
       expect(res).toHaveLength(1);
