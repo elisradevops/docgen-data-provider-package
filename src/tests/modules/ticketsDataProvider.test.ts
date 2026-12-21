@@ -760,6 +760,7 @@ describe('TicketsDataProvider', () => {
       expect(result).toEqual({
         reqTestQueries: { reqTestTree: {}, testReqTree: {} },
         relatedItemsQueries: { relatedItemsTree: {} },
+        linkedMomQueries: { linkedMomTree: {} },
       });
     });
 
@@ -853,6 +854,7 @@ describe('TicketsDataProvider', () => {
       expect(res).toEqual({
         reqTestQueries: { reqTestTree: { a: 1 }, testReqTree: { fallback: true } },
         relatedItemsQueries: { relatedItemsTree: null },
+        linkedMomQueries: { linkedMomTree: null },
       });
     });
 
@@ -932,6 +934,8 @@ describe('TicketsDataProvider', () => {
       expect(res.reqTestQueries.reqTestTree).toEqual({ isValidQuery: true });
       expect(res.reqTestQueries.testReqTree).toEqual({ isValidQuery: true });
       expect(res.relatedItemsQueries.relatedItemsTree).toEqual({ isValidQuery: true });
+      // legacy Linked MOM key still returned for older consumers
+      expect(res.linkedMomQueries.linkedMomTree).toBe(res.relatedItemsQueries.relatedItemsTree);
     });
   });
 
@@ -2676,6 +2680,7 @@ describe('TicketsDataProvider', () => {
       expect(result.reqTestQueries.reqTestTree).toEqual({ id: 'req-tree' });
       expect(result.reqTestQueries.testReqTree).toEqual({ id: 'test-tree' });
       expect(result.relatedItemsQueries.relatedItemsTree).toEqual({ id: 'mom-tree' });
+      expect(result.linkedMomQueries).toEqual({ linkedMomTree: { id: 'mom-tree' } });
     });
 
     it('should prefer STP root over STD when both exist', async () => {
