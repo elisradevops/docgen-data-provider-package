@@ -347,7 +347,10 @@ export default class TicketsDataProvider {
             relatedItemsTree: momResult?.result?.relatedItemsTree ?? null,
           };
 
-          return { reqTestQueries, relatedItemsQueries };
+          // legacy Linked MOM name — keep until every deployment runs the Related Items versions
+          const linkedMomQueries = { linkedMomTree: relatedItemsQueries.relatedItemsTree };
+
+          return { reqTestQueries, relatedItemsQueries, linkedMomQueries };
         }
         case 'str': {
           const { root: strRoot, found: strRootFound } = await this.getDocTypeRoot(
