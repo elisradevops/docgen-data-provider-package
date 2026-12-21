@@ -327,9 +327,10 @@ export default class TicketsDataProvider {
             {
               id: 'mom',
               label: '[GetSharedQueries][std][mom]',
-              folderNames: ['linked mom', 'mom'],
-              fetcher: (folder: any) => this.fetchLinkedMomQueries(folder),
-              validator: (result: any) => this.hasAnyQueryTree(result?.linkedMomTree),
+              // 'linked mom' / 'mom': legacy folder names, kept so existing ADO projects still resolve
+              folderNames: ['related items', 'linked mom', 'mom'],
+              fetcher: (folder: any) => this.fetchRelatedItemsQueries(folder),
+              validator: (result: any) => this.hasAnyQueryTree(result?.relatedItemsTree),
             },
           ]);
 
@@ -342,11 +343,11 @@ export default class TicketsDataProvider {
             testReqTree: testToReqResult?.result?.testReqTree ?? reqToTestResult?.result?.testReqTree ?? null,
           };
 
-          const linkedMomQueries = {
-            linkedMomTree: momResult?.result?.linkedMomTree ?? null,
+          const relatedItemsQueries = {
+            relatedItemsTree: momResult?.result?.relatedItemsTree ?? null,
           };
 
-          return { reqTestQueries, linkedMomQueries };
+          return { reqTestQueries, relatedItemsQueries };
         }
         case 'str': {
           const { root: strRoot, found: strRootFound } = await this.getDocTypeRoot(
@@ -582,13 +583,13 @@ export default class TicketsDataProvider {
   }
 
   /**
-   * fetches linked mom queries
+   * fetches related items queries
    * @param queries fetched queries
-   * @returns linkedMomTree
+   * @returns relatedItemsTree
    */
 
-  private async fetchLinkedMomQueries(queries: any) {
-    const { tree1: linkedMomTree } = await this.structureFetchedQueries(
+  private async fetchRelatedItemsQueries(queries: any) {
+    const { tree1: relatedItemsTree } = await this.structureFetchedQueries(
       queries,
       false,
       null,
@@ -611,7 +612,7 @@ export default class TicketsDataProvider {
         'Test Suite',
       ],
     );
-    return { linkedMomTree };
+    return { relatedItemsTree };
   }
 
   private hasAnyQueryTree(result: any): boolean {
