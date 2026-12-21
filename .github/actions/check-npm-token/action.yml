@@ -1,0 +1,33 @@
+name: 'Check npm token'
+description: 'Fails when the npm publish token is missing, expired or invalid.'
+
+inputs:
+  token:
+    description: 'The npm token to check (pass secrets.NPM_AUTH_TOKEN).'
+    required: false
+    default: ''
+
+runs:
+  using: 'composite'
+  steps:
+    - name: 🔑 check npm token
+      shell: bash
+      env:
+        NPM_TOKEN: ${{ inputs.token }}
+      run: |
+        if [ -z "$NPM_TOKEN" ]; then
+          echo "::error title=npm token missing::The NPM_AUTH_TOKEN secret is missing or empty. Add it in the repository settings (Secrets and variables > Actions)."
+          exit 1
+        fi
+        # Separate npmrc so the token is read from the environment, never written out or passed on the command line.
+        NPMRC="$RUNNER_TEMP/check-npm-token.npmrc"
+        printf '%s\n' '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > "$NPMRC"
+        if NPM_USER=$(NPM_CONFIG_USERCONFIG="$NPMRC" npm whoami --registry https://registry.npmjs.org 2> "$RUNNER_TEMP/check-npm-token.err"); then
+          rm -f "$NPMRC"
+          echo "npm token is valid (npm user: $NPM_USER)."
+        else
+          rm -f "$NPMRC"
+          grep -E 'npm (error|ERR!) (code|401|403|404)' "$RUNNER_TEMP/check-npm-token.err" || true
+          echo "::error title=npm token expired or invalid::The NPM_AUTH_TOKEN secret was rejected by npm (npm whoami failed). Renew the token and update the secret."
+          exit 1
+        fi

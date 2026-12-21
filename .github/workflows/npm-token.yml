@@ -1,0 +1,24 @@
+name: '🔑 npm token'
+
+# Required status check on main: a pull request cannot merge while the npm publish
+# token is missing, expired or invalid, because the merge would trigger a publish that fails.
+# No path filter on purpose: a required check must run on every pull request.
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  npm_token:
+    name: npm token
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📚 checkout
+        uses: actions/checkout@v4
+      - name: 🔑 check npm token
+        uses: ./.github/actions/check-npm-token
+        with:
+          token: ${{ secrets.NPM_AUTH_TOKEN }}
