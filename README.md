@@ -3,70 +3,105 @@
 [![npm](https://img.shields.io/npm/v/@elisra-devops/docgen-data-provider)](https://www.npmjs.com/package/@elisra-devops/docgen-data-provider)
 [![license: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
 
-Azure DevOps data provider used by DocGen to fetch work items, Git, Pipelines and Test data via the Azure DevOps REST APIs.
+TypeScript library that reads (and, for a few actions, writes) Azure DevOps data for DocGen through the REST APIs: work items and queries, Git, pipelines and releases, tests, and JFrog build links.
 
-## Installation
-
-```bash
-npm i @elisra-devops/docgen-data-provider
+```text
+Azure DevOps  ->  docgen-data-provider  ->  docgen-content-control  ->  docgen-skins  ->  docgen-json-to-word
 ```
 
-## Authentication
-
-Pass a token string to the constructor:
-
-- **Azure DevOps PAT** (most common): pass the PAT as-is.
-- **Bearer token** (e.g. AAD/OIDC): pass as `bearer:<token>` or `bearer <token>` to send `Authorization: Bearer …`.
-
-`orgUrl` should be your organization base URL, typically `https://dev.azure.com/<org>/` (note the trailing slash).
+The DocGen system overview is in `docgen-api-gate` under `docs/system-overview.md`.
 
 ## Usage
 
 ```ts
 import DgDataProviderAzureDevOps from '@elisra-devops/docgen-data-provider';
 
-const orgUrl = 'https://dev.azure.com/<org>/';
-const token = process.env.AZDO_TOKEN!; // PAT, or: `bearer:<access-token>`
-
-const provider = new DgDataProviderAzureDevOps(orgUrl, token, undefined, process.env.JFROG_TOKEN);
-
-const mgmt = await provider.getMangementDataProvider();
-const projects = await mgmt.GetProjects();
-
+const provider = new DgDataProviderAzureDevOps(orgUrl, token, apiVersion, jfrogToken); // last two optional
 const tickets = await provider.getTicketsDataProvider();
 const workItem = await tickets.GetWorkItem('<project>', '123');
 ```
 
+- `orgUrl`: the collection or organization URL, **with a trailing slash**.
+- `token`: a PAT as it is, or `bearer:<access-token>`.
+
 ## Modules
 
-The default export is `DgDataProviderAzureDevOps`, which creates module-specific providers:
+| Factory | Covers | Main calls |
+|---|---|---|
+| `getMangementDataProvider()` | projects, profile, identity, access checks | `GetProjects`, `GetProjectByName`, `CheckOrgUrlValidity`, `ProbeProjectAccess` |
+| `getTicketsDataProvider()` | work items, WIQL and shared queries, historical queries, attachments | `GetWorkItem`, `GetSharedQueries`, `GetQueryResultsFromWiql`, `CompareHistoricalQueryResults`, `CreateNewWorkItem`, `UpdateWorkItem` |
+| `getGitDataProvider()` | repositories, branches, tags, commits, pull requests and their linked items | `GetCommitsInCommitRange`, `GetItemsInCommitRange`, `GetFileFromGitRepo` |
+| `getPipelinesDataProvider()` | builds, releases, previous successful run, artifacts | `GetPipelineRunHistory`, `findPreviousSuccessfulBuild`, `GetReleaseByReleaseId`, `TriggerBuildById` |
+| `getTestDataProvider()` | test plans, suites, cases, points, runs, steps | `GetTestPlans`, `GetTestSuitesByPlan`, `GetTestCasesBySuites`, `CreateTestRun` |
+| `getResultDataProvider()` | test result summaries, test reporter, MEWP coverage and validation reports | `getCombinedResultsSummary`, `getTestReporterResults` |
+| `getJfrogDataProvider()` | JFrog build URLs (needs `jfrogToken`) | `getCiDataFromJfrog` |
 
-- `getMangementDataProvider()` – org/project helpers (projects, profile, connection data).
-- `getTicketsDataProvider()` – work items + WIQL queries + attachments/images + shared-query helpers.
-- `getGitDataProvider()` – repos/branches/tags/files/commits/PRs + linked work items in ranges.
-- `getPipelinesDataProvider()` – pipeline runs, artifacts, releases, “previous run” lookup, trigger builds.
-- `getTestDataProvider()` – test plans/suites/cases/points/runs + parses test steps (including shared steps).
-- `getResultDataProvider()` – test result summaries (group/summary/detailed) and “test reporter” output.
-- `getJfrogDataProvider()` – JFrog build URL lookup (requires `jfrogToken` in the constructor).
+`GetSharedQueries` expects a query folder layout per document type and falls back to the given root folder when the dedicated folder is missing.
 
-## Notable APIs (by module)
+## Settings (environment variables, all optional)
 
-- `MangementDataProvider`: `GetProjects()`, `GetProjectByName()`, `CheckOrgUrlValidity()`
-- `TicketsDataProvider`: `GetWorkItem()`, `GetQueryResultsFromWiql()`, `GetSharedQueries()`, `CreateNewWorkItem()`, `UpdateWorkItem()`
-- `GitDataProvider`: `GetTeamProjectGitReposList()`, `GetFileFromGitRepo()`, `GetCommitsInCommitRange()`, `CreatePullRequestComment()`
-- `PipelinesDataProvider`: `GetPipelineRunHistory()`, `getPipelineRunDetails()`, `GetArtifactByBuildId()`, `TriggerBuildById()`
-- `TestDataProvider`: `GetTestPlans()`, `GetTestSuitesByPlan()`, `GetTestCasesBySuites()`, `CreateTestRun()`, `UploadTestAttachment()`
-- `ResultDataProvider`: `getCombinedResultsSummary()`, `getTestReporterResults()`
+| Variable | Purpose |
+|---|---|
+| `DOCGEN_FETCH_CONCURRENCY` | parallel Azure DevOps reads in one prefetch (default 4) |
+| `LOG_LEVEL`, `LOG_FORMAT`, `DIAGNOSTICS_CAPTURE_ENABLED` | logging |
+| `MINIOSERVER`, `MEWP_EXTERNAL_INGESTION_BUCKET`, `MEWP_EXTERNAL_MAX_FILE_SIZE_BYTES` | external files used by the MEWP reports |
 
-## Notes
+## Layout
 
-- This library uses `axios` and retries some transient failures (timeouts/429/5xx).
-- `TicketsDataProvider.GetSharedQueries()` supports doc-type specific query layouts (e.g. `std`, `str`, `svd`, `srs`, `test-reporter`) and falls back to the provided root path when a dedicated folder is missing.
-- In Node.js, the HTTP client is configured with `rejectUnauthorized: false` in `src/helpers/tfs.ts`, which may be required for some internal setups but is a security tradeoff.
+`src/modules/` (one data provider per area), `src/helpers/tfs.ts` (HTTP client with retries), `src/utils/`, `src/models/`, `src/tests/`.
 
-## Release pipeline notes
+## Develop
 
-- GitHub Actions publish workflow runs on `main` pushes (and manual dispatch).
-- `npm publish` runs before version bump/tag.
-- If current `package.json` version already exists on npm, publish and bump are skipped.
-- On failed historical runs, prefer triggering a new run from latest `main` instead of rerunning an old workflow execution.
+Node 20 (the version CI uses).
+
+```bash
+npm ci
+npm run lint
+npm test
+npm run build      # tsc -> bin/
+```
+
+## Release
+
+Today (GitHub Actions):
+
+- Pull requests to `main`: `ci.yml` and `npm-token.yml` (blocks the merge if the publish token is missing or expired).
+- Merge to `main` (or a manual run): `release.yml` builds, bumps the version from the commit messages, skips publishing if that version is already on npm, publishes, and reverts the bump if publishing fails.
+
+After the move to Azure DevOps Server the replacing pipeline must keep this behaviour and publish to the JFrog npm repository.
+
+**Release order:** publish before `docgen-content-control`, then raise the dependency version there.
+
+## Rules and cautions
+
+- The HTTP client in `src/helpers/tfs.ts` sets `rejectUnauthorized: false`, so server certificates are **not verified**. Changing that needs the server's CA to be trusted where this runs.
+- Saved legacy keys (for example `linkedMomQueries`) stay accepted by `GetSharedQueries`.
+- New reads against large projects must stay bounded (batch and limit concurrency).
+
+## Publishing to JFrog
+
+This is a library: it is published, not deployed. `docgen-content-control` installs it while its image is built.
+
+| JFrog npm repository | Purpose |
+|---|---|
+| local | holds the `@elisra-devops` packages (publish here) |
+| remote | proxies the public npm registry |
+| virtual | combines both (install from here) |
+
+The pipeline, on merge to `main`:
+
+1. Raise the version (a published version can't be overwritten).
+2. Install, test, build and publish, with the credentials coming from the pipeline's secret store:
+
+```bash
+npm ci
+npm test
+npm run build
+npm publish --registry https://<jfrog>/artifactory/api/npm/<npm-local>/
+```
+
+3. In `docgen-content-control`, install the new version, commit `package.json` and `package-lock.json`, build and push its image, and update the image tag in the deployment. The change reaches production only after this step.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
